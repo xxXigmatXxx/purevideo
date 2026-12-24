@@ -1,47 +1,42 @@
-# PureVideo
+# PureVideo (Archiwum forka aplikacji Android / Android TV)
 
-[![wakatime](https://wakatime.com/badge/user/63d00a78-aaef-4163-98f0-5695127e3103/project/217fcaa6-ea6b-4a0b-8ef1-68a43f879a6c.svg?style=for-the-badge)](https://wakatime.com/badge/user/63d00a78-aaef-4163-98f0-5695127e3103/project/217fcaa6-ea6b-4a0b-8ef1-68a43f879a6c)
-[![Discord](https://dcbadge.limes.pink/api/server/https://discord.gg/vjtkqAMQdn)](https://discord.gg/vjtkqAMQdn) [![Build Status](https://app.bitrise.io/app/ad1d5670-9333-4ebe-af79-7113a7b0aa20/status.svg?token=6jv9x_7aMeUeZMO5L_pPTg&branch=master)](https://app.bitrise.io/app/ad1d5670-9333-4ebe-af79-7113a7b0aa20)
+> ## 📢 Ważna informacja — gdzie szukać aktualizacji aplikacji?
+>
+> **Aplikacja Android / Android TV nie jest już aktualizowana w tym repozytorium.**
+> Jej aktywną kontynuacją z nowymi funkcjami i poprawkami jest fork tworzony przez **[@neronreal](https://github.com/neronreal)**:
+>
+> ### 👉 [https://github.com/neronreal/PureVideo-Continued](https://github.com/neronreal/PureVideo-Continued)
+>
+> - **Pobierz najnowszą wersję APK (Android / Android TV):** [PureVideo-Continued — Releases](https://github.com/neronreal/PureVideo-Continued/releases/latest)
+> - **Strona internetowa (aktywnie aktualizowana przez xxXigmatXxx):** [https://xxxigmatxxx.github.io/](https://xxxigmatxxx.github.io/)
+>
+> Aktualnie rozwijam wyłącznie **stronę internetową**, przenosząc na nią wybrane ulepszenia i pomysły z forka `neronreal/PureVideo-Continued` (z pełnym poszanowaniem i wskazaniem autora).
 
-## Opis
+---
 
-**PureVideo** to wieloplatformowa aplikacja mobilna do streamingu filmów i seriali, zbudowana w oparciu o Flutter. Agreguje treści z różnych serwisów internetowych, umożliwiając wygodne przeglądanie, oglądanie oraz śledzenie postępów oglądania.
+## ℹ️ O tym repozytorium
 
-## Najważniejsze funkcje
+To repozytorium pełni rolę **archiwum bazowego forka** aplikacji PureVideo (`xxXigmatXxx/purevideo`), z którego powstała kontynuacja `neronreal/PureVideo-Continued`.
 
-- 🎬 Integracja z wieloma źródłami filmów i seriali (filman.cc, obejrzyj.to)
-- 👤 Obsługa kont użytkowników z bezpieczną autoryzacją
-- ▶️ Zaawansowany odtwarzacz wideo z zapamiętywaniem postępu oglądania
-- 📊 System śledzenia obejrzanych materiałów (filmy i odcinki)
-- 🖼️ Optymalizacja obrazów z szybkim cache'owaniem
-- 📈 Integracja z Firebase Analytics i Crashlytics
-- 🎨 Nowoczesny interfejs oparty o Material Design 3
-- 🌙 Tryb ciemny i jasny z automatyczną detekcją systemu
-- 🔍 Wyszukiwanie filmów i seriali
-- 🚀 Aktualizacje na żywo bez instalowania nowych wersji (Shorebird)
+Jeśli szukasz:
+- **Najnowszej aplikacji Android / Android TV** → przejdź do **[neronreal/PureVideo-Continued](https://github.com/neronreal/PureVideo-Continued)**
+- **Wersji przeglądarkowej (WWW)** → przejdź na **[xxxigmatxxx.github.io](https://xxxigmatxxx.github.io/)**
 
-## Architektura
+---
 
-### Technologie główne
+## 👨‍💻 Twórcy i autorstwo
 
-- **Flutter** – framework aplikacji mobilnej (Android/iOS/Web)
-- **BLoC Pattern** – zaawansowane zarządzanie stanem aplikacji
-- **GetIt** – dependency injection container
-- **Go Router** – nawigacja między ekranami
-- **Shorebird** – aktualizacje na żywo bez przeinstalowywania aplikacji
+Projekt PureVideo jest rozwijany jako otwarte oprogramowanie przez społeczność:
 
-### Bazy danych i storage
+| Twórca | Rola | Linki |
+| :--- | :--- | :--- |
+| <img src="https://avatars.githubusercontent.com/u/355560735?v=4" width="40" style="border-radius:50%" /> **neronreal** | **Autor aktywnego forka `PureVideo-Continued` (Android / TV)** — rozwija aplikację, poprawki źródeł, statusy, historię i odtwarzacz | [PureVideo-Continued](https://github.com/neronreal/PureVideo-Continued) · [Codefloe](https://codefloe.com/neronreal) |
+| <img src="https://avatars.githubusercontent.com/u/206862426?v=4" width="40" style="border-radius:50%" /> **xxXigmatXxx** | **Autor tego forka bazowego & opiekun strony internetowej** (aktualizuje tylko stronę WWW) | [GitHub](https://github.com/xxXigmatXxx) · [Strona WWW](https://xxxigmatxxx.github.io/) |
+| <img src="https://avatars.githubusercontent.com/u/53313289?v=4" width="40" style="border-radius:50%" /> **majusss** | **Oryginalny twórca PureVideo** | [majusss/purevideo](https://github.com/majusss/purevideo) |
 
-- **Hive** – szybka, lokalna baza danych NoSQL do przechowywania obejrzanych materiałów
-- **Flutter Secure Storage** – bezpieczne przechowywanie danych uwierzytelniania
+---
 
-### Multimedia i sieć
+## 📜 Licencja
 
-- **MediaKit** – profesjonalny, wydajny odtwarzacz wideo z obsługą wielu formatów i protokołów streamingowych
-- **Dio** – zaawansowany klient HTTP z interceptorami
-- **FastCachedNetworkImage** – optymalizowane ładowanie i cachowanie obrazów
-
-### Monitoring i analityka
-
-- **Firebase Analytics** – analityka użytkowania
-- **Firebase Crashlytics** – automatyczne raportowanie błędów
+Projekt udostępniany na licencji **[GNU GPL v3.0](https://www.gnu.org/licenses/gpl-3.0.html)**.
+Kod pozostaje otwarty zgodnie z warunkami oryginalnego repozytorium `majusss/purevideo`.
