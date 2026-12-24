@@ -114,6 +114,44 @@ class VidSrcService {
         }
       }
 
+      // Ultra-fast path: resolve IMDb ID via Cinemeta (~50ms) before scraping vidsrc.ca
+      final mediaType = isEp ? 'series' : 'movie';
+      for (final query in candidates) {
+        try {
+          final encoded = Uri.encodeComponent(query);
+          final cmRes = await _dio.get<Map<String, dynamic>>(
+            'https://v3-cinemeta.strem.io/catalog/$mediaType/top/search=$encoded.json',
+            options: Options(
+              sendTimeout: const Duration(milliseconds: 2500),
+              receiveTimeout: const Duration(milliseconds: 2500),
+              responseType: ResponseType.json,
+              validateStatus: (s) => s != null && s >= 200 && s < 400,
+            ),
+          );
+          final metas = (cmRes.data?['metas'] as List<dynamic>?) ?? const [];
+          for (final raw in metas) {
+            if (raw is! Map) continue;
+            final id = raw['id']?.toString() ?? '';
+            if (!RegExp(r'^tt\d{6,10}$').hasMatch(id)) continue;
+            final embedUrl = isEp
+                ? 'https://vidsrc.sh/embed/tv/$id/$season/$episode'
+                : 'https://vidsrc.sh/embed/movie/$id';
+            if (!AdBlocker.isAdOrTrackerUrl(embedUrl)) {
+              _imdbIdCache[cacheKey] = id;
+              return VideoSource(
+                url: embedUrl,
+                lang: 'EN / Napisy',
+                quality: '1080p',
+                host: 'VidSrc.ca (Web)',
+                headers: const {'Referer': 'https://vidsrc.ca/'},
+              );
+            }
+          }
+        } catch (e) {
+          debugPrint('[VidSrcService] cinemeta lookup failed: $e');
+        }
+      }
+
       final seenQueries = <String>{};
       for (final query in candidates) {
         final normQ = _normalizeTitle(query);
