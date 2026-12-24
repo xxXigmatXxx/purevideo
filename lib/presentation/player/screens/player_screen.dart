@@ -109,6 +109,7 @@ class _PlayerViewState extends State<PlayerView> {
   double _volume = 1.0;
   double _lastNonZeroVolume = 1.0;
   Timer? _seekReleaseTimer;
+  String? _handedOffWebUrl;
   final FocusNode _rootFocusNode = FocusNode();
   final FocusNode _playPauseFocusNode = FocusNode();
 
@@ -234,6 +235,7 @@ class _PlayerViewState extends State<PlayerView> {
                           borderRadius: BorderRadius.circular(12),
                           onTap: () {
                             Navigator.of(ctx).pop();
+                            _handedOffWebUrl = null;
                             bloc.add(ChangeVideoSource(source: source));
                           },
                           child: Container(
@@ -473,36 +475,46 @@ class _PlayerViewState extends State<PlayerView> {
                 return null;
               },
               onLoadResource: (controller, resource) {
+                if (_handedOffWebUrl == selectedUrl) return;
+                if (selectedUrl.toLowerCase().contains('vidsrc.')) return;
                 final rUrl = resource.url.toString();
                 final lower = rUrl.toLowerCase();
-                if ((lower.contains('.m3u8') || lower.contains('.mp4')) &&
-                    !AdBlocker.isAdOrTrackerUrl(rUrl) &&
-                    !lower.contains('vast') &&
-                    !lower.contains('preroll') &&
-                    rUrl.startsWith('http')) {
-                  if (context.mounted) {
-                    final curOrigin = selectedUrl.toLowerCase().contains('vidsrc.')
-                        ? 'https://vidsrc.ca'
-                        : (Uri.tryParse(selectedUrl)?.origin ?? 'https://filman.cc');
-                    context.read<PlayerBloc>().add(
-                          ChangeVideoSource(
-                            source: VideoSource(
-                              url: rUrl,
-                              lang: state.selectedSource?.lang ?? 'PL',
-                              quality: state.selectedSource?.quality ?? 'HD',
-                              host: (state.selectedSource?.host ?? 'Wideo')
-                                  .replaceAll('(Web)', '')
-                                  .trim(),
-                              headers: {
-                                'User-Agent':
-                                    'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
-                                'Referer': '$curOrigin/',
-                                'Origin': curOrigin,
-                              },
-                            ),
+                final isPlayableStream =
+                    (lower.contains('.m3u8') || lower.contains('.mp4')) &&
+                        !lower.contains('.ts') &&
+                        !lower.contains('.m4s') &&
+                        !lower.contains('seg-') &&
+                        !lower.contains('chunk') &&
+                        !lower.contains('preview') &&
+                        !lower.contains('thumb') &&
+                        !lower.contains('sprite') &&
+                        !lower.contains('blank') &&
+                        !AdBlocker.isAdOrTrackerUrl(rUrl) &&
+                        !lower.contains('vast') &&
+                        !lower.contains('preroll') &&
+                        rUrl.startsWith('http');
+                if (isPlayableStream && context.mounted) {
+                  _handedOffWebUrl = selectedUrl;
+                  final curOrigin =
+                      Uri.tryParse(selectedUrl)?.origin ?? 'https://filman.cc';
+                  context.read<PlayerBloc>().add(
+                        ChangeVideoSource(
+                          source: VideoSource(
+                            url: rUrl,
+                            lang: state.selectedSource?.lang ?? 'PL',
+                            quality: state.selectedSource?.quality ?? 'HD',
+                            host: (state.selectedSource?.host ?? 'Wideo')
+                                .replaceAll('(Web)', '')
+                                .trim(),
+                            headers: {
+                              'User-Agent':
+                                  'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
+                              'Referer': '$curOrigin/',
+                              'Origin': curOrigin,
+                            },
                           ),
-                        );
-                  }
+                        ),
+                      );
                 }
               },
               onLoadStop: (controller, loadedUrl) async {

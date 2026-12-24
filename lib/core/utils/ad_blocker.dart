@@ -403,10 +403,12 @@ class AdBlocker {
       }, true);
     });
 
-    // 5. Remove injected ad containers, scripts, iframes, and overlays.
-    function cleanAds() {
+    // 5. Lightweight removal of injected ad containers, scripts, and iframes.
+    // No repeating setInterval and no full-DOM getComputedStyle scans.
+    function cleanAds(root) {
       try {
-        document.querySelectorAll(
+        const scope = root && root.querySelectorAll ? root : document;
+        scope.querySelectorAll(
           '.vidsrc-bottom-ad, .msam-ad, ins.adsbygoogle, [class*="popunder"], [id*="popunder"], [data-ad-slot], [data-ad-client], a[target="_blank"]'
         ).forEach(function(el) {
           if (el.tagName === 'A') {
@@ -422,43 +424,59 @@ class AdBlocker {
           }
         });
 
-        document.querySelectorAll('iframe, script').forEach(function(el) {
+        scope.querySelectorAll('iframe[src], script[src]').forEach(function(el) {
           const src = (el.getAttribute('src') || '').toString();
           if (src && adRe.test(src)) {
             el.remove();
           }
         });
-
-        document.querySelectorAll('div, section, aside').forEach(function(el) {
-          try {
-            if (el.querySelector && el.querySelector('video, iframe')) return;
-            const style = window.getComputedStyle(el);
-            const z = parseInt(style.zIndex || '0', 10);
-            if ((style.position === 'fixed' || style.position === 'absolute') && z >= 9999) {
-              const rect = el.getBoundingClientRect();
-              const covers =
-                rect.width >= window.innerWidth * 0.7 &&
-                rect.height >= window.innerHeight * 0.6;
-              const opacity = parseFloat(style.opacity || '1');
-              const bg = style.backgroundColor || '';
-              if (covers && (opacity < 0.1 || bg === 'transparent' || bg === 'rgba(0, 0, 0, 0)')) {
-                el.style.pointerEvents = 'none';
-                el.style.display = 'none';
-              }
-            }
-          } catch (_) {}
-        });
       } catch (_) {}
     }
 
-    cleanAds();
+    function cleanAddedNodes(mutations) {
+      for (let i = 0; i < mutations.length; i++) {
+        const added = mutations[i].addedNodes;
+        for (let j = 0; j < added.length; j++) {
+          const node = added[j];
+          if (node && node.nodeType === 1) {
+            const tag = node.tagName;
+            if (tag === 'IFRAME' || tag === 'SCRIPT') {
+              const src = (node.getAttribute('src') || '').toString();
+              if (src && adRe.test(src)) {
+                node.remove();
+                continue;
+              }
+            }
+            if (node.matches && node.matches('.vidsrc-bottom-ad, .msam-ad, ins.adsbygoogle, [class*="popunder"], [id*="popunder"], [data-ad-slot], [data-ad-client]')) {
+              node.remove();
+              continue;
+            }
+            if (node.children && node.children.length > 0) {
+              cleanAds(node);
+            }
+          }
+        }
+      }
+    }
+
+    cleanAds(document);
     if (document.documentElement) {
       try {
-        const obs = new MutationObserver(cleanAds);
+        const pending = [];
+        let timer = null;
+        const obs = new MutationObserver(function(muts) {
+          for (let i = 0; i < muts.length; i++) pending.push(muts[i]);
+          if (timer !== null) return;
+          timer = setTimeout(function() {
+            const batch = pending.splice(0, pending.length);
+            timer = null;
+            cleanAddedNodes(batch);
+          }, 800);
+        });
         obs.observe(document.documentElement, { childList: true, subtree: true });
       } catch (_) {}
     }
-    setInterval(cleanAds, 1200);
+    setTimeout(function() { cleanAds(document); }, 2500);
   }
 })();
 ''';
