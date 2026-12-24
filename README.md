@@ -28,11 +28,11 @@ Jeśli szukasz:
 
 Projekt PureVideo jest rozwijany jako otwarte oprogramowanie przez społeczność:
 
-| Twórca | Rola | Linki |
+| Twórca | Rola i opis | Linki |
 | :--- | :--- | :--- |
-| <img src="https://avatars.githubusercontent.com/u/355560735?v=4" width="40" style="border-radius:50%" /> **neronreal** | **Autor aktywnego forka `PureVideo-Continued` (Android / TV)** — rozwija aplikację, poprawki źródeł, statusy, historię i odtwarzacz | [PureVideo-Continued](https://github.com/neronreal/PureVideo-Continued) · [Codefloe](https://codefloe.com/neronreal) |
-| <img src="https://avatars.githubusercontent.com/u/206862426?v=4" width="40" style="border-radius:50%" /> **xxXigmatXxx** | **Autor tego forka bazowego & opiekun strony internetowej** (aktualizuje tylko stronę WWW) | [GitHub](https://github.com/xxXigmatXxx) · [Strona WWW](https://xxxigmatxxx.github.io/) |
-| <img src="https://avatars.githubusercontent.com/u/53313289?v=4" width="40" style="border-radius:50%" /> **majusss** | **Oryginalny twórca PureVideo** | [majusss/purevideo](https://github.com/majusss/purevideo) |
+| <img src="https://avatars.githubusercontent.com/u/355560735?v=4" width="40" style="border-radius:50%" /> **neronreal** | **Twórca PureVideo - Continued** — Utrzymanie projektu, poprawki odtwarzania Byse/CDA/Vidneo, integracja Bajeczki24 i dalszy rozwój. | [Codefloe](https://codefloe.com/neronreal) · [PureVideo-Continued](https://github.com/neronreal/PureVideo-Continued) |
+| <img src="https://avatars.githubusercontent.com/u/206862426?v=4" width="40" style="border-radius:50%" /> **xxXigmatXxx** | **Twórca forka bazowego (obecnie aktualizuje tylko stronę WWW)** — Interfejs pod telefon i Android TV, natywne resolvery w Darcie, Źródła dodatkowe, mechanizm OTA. | [GitHub](https://github.com/xxXigmatXxx) · [Strona WWW](https://xxxigmatxxx.github.io/) |
+| <img src="https://avatars.githubusercontent.com/u/53313289?v=4" width="40" style="border-radius:50%" /> **majusss** | **Twórca PureVideo** — Architektura bazowa aplikacji, wbudowany odtwarzacz, obsługa kont serwisów wideo, historia oglądania. | [majusss/purevideo](https://github.com/majusss/purevideo) |
 
 ---
 
