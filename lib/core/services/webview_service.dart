@@ -1,11 +1,13 @@
 import 'package:purevideo/core/utils/safe_cookie.dart';
 import 'dart:async';
+import 'dart:collection';
 import 'dart:convert';
 import 'dart:io' as io;
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:html/dom.dart' as dom;
 import 'package:html/parser.dart' as html_parser;
+import 'package:purevideo/core/utils/ad_blocker.dart';
 import 'package:purevideo/core/utils/global_context.dart';
 import 'package:purevideo/di/injection_container.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
@@ -250,6 +252,9 @@ class WebViewService {
             height: MediaQuery.of(context).size.height,
             child: InAppWebView(
               initialUrlRequest: URLRequest(url: WebUri(url)),
+              initialUserScripts: UnmodifiableListView<UserScript>([
+                AdBlocker.buildAntiAdUserScript(),
+              ]),
               initialSettings: InAppWebViewSettings(
                 userAgent: cleanUserAgent,
                 transparentBackground: true,
@@ -258,8 +263,33 @@ class WebViewService {
                 clearCache: false,
                 cacheEnabled: true,
                 incognito: false,
-                useShouldInterceptRequest: false,
+                supportMultipleWindows: true,
+                javaScriptCanOpenWindowsAutomatically: false,
+                useShouldOverrideUrlLoading: true,
+                useShouldInterceptRequest: true,
+                contentBlockers: AdBlocker.buildContentBlockers(),
               ),
+              onCreateWindow: (controller, action) async => false,
+              shouldInterceptRequest: (controller, request) async {
+                final reqUrl = request.url.toString();
+                if (AdBlocker.isAdOrTrackerUrl(reqUrl)) {
+                  return AdBlocker.emptyBlockedResponse();
+                }
+                return null;
+              },
+              shouldOverrideUrlLoading: (controller, nav) async {
+                final u = nav.request.url?.toString() ?? '';
+                if (!u.startsWith('http')) return NavigationActionPolicy.CANCEL;
+                if (AdBlocker.isAdOrTrackerUrl(u)) {
+                  return NavigationActionPolicy.CANCEL;
+                }
+                if (nav.isForMainFrame &&
+                    !AdBlocker.isCaptchaOrAuthUrl(u) &&
+                    !AdBlocker.isAllowedVideoHost(u, url)) {
+                  return NavigationActionPolicy.CANCEL;
+                }
+                return NavigationActionPolicy.ALLOW;
+              },
               onWebViewCreated: (controller) async {
                 if (initialCookies != null && initialCookies.isNotEmpty) {
                   for (io.Cookie cookie in initialCookies) {
@@ -361,6 +391,9 @@ class WebViewService {
                       ? const {'Referer': 'https://ekino.ws/'}
                       : null,
                 ),
+                initialUserScripts: UnmodifiableListView<UserScript>([
+                  AdBlocker.buildAntiAdUserScript(),
+                ]),
                 initialSettings: InAppWebViewSettings(
                   userAgent: cleanUserAgent,
                   transparentBackground: false,
@@ -375,8 +408,33 @@ class WebViewService {
                   cacheEnabled: true,
                   incognito: false,
                   thirdPartyCookiesEnabled: true,
-                  useShouldInterceptRequest: false,
+                  supportMultipleWindows: true,
+                  javaScriptCanOpenWindowsAutomatically: false,
+                  useShouldOverrideUrlLoading: true,
+                  useShouldInterceptRequest: true,
+                  contentBlockers: AdBlocker.buildContentBlockers(),
                 ),
+                onCreateWindow: (controller, action) async => false,
+                shouldInterceptRequest: (controller, request) async {
+                  final reqUrl = request.url.toString();
+                  if (AdBlocker.isAdOrTrackerUrl(reqUrl)) {
+                    return AdBlocker.emptyBlockedResponse();
+                  }
+                  return null;
+                },
+                shouldOverrideUrlLoading: (controller, nav) async {
+                  final u = nav.request.url?.toString() ?? '';
+                  if (!u.startsWith('http')) return NavigationActionPolicy.CANCEL;
+                  if (AdBlocker.isAdOrTrackerUrl(u)) {
+                    return NavigationActionPolicy.CANCEL;
+                  }
+                  if (nav.isForMainFrame &&
+                      !AdBlocker.isCaptchaOrAuthUrl(u) &&
+                      !AdBlocker.isAllowedVideoHost(u, initialLoadUrl)) {
+                    return NavigationActionPolicy.CANCEL;
+                  }
+                  return NavigationActionPolicy.ALLOW;
+                },
                 onWebViewCreated: (controller) async {
                   controller.addJavaScriptHandler(
                     handlerName: 'messageHandler',

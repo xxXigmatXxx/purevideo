@@ -13,7 +13,9 @@ import 'package:pip/pip.dart';
 import 'package:purevideo/core/services/cast_proxy_service.dart';
 import 'package:purevideo/core/services/media_service.dart';
 import 'package:purevideo/core/services/watched_service.dart';
+import 'package:purevideo/core/utils/ad_blocker.dart';
 import 'package:purevideo/core/utils/supported_enum.dart';
+import 'package:purevideo/data/repositories/vidsrc/vidsrc_service.dart';
 import 'package:purevideo/data/models/movie_model.dart';
 import 'package:purevideo/data/repositories/movie_repository.dart';
 import 'package:purevideo/data/repositories/video_source_repository.dart';
@@ -501,9 +503,47 @@ class PlayerBloc extends Bloc<PlayerEvent, PlayerState> {
         }
       }
 
-      if (movieDetails.directUrls != null &&
-          movieDetails.directUrls!.isNotEmpty) {
-        final sources = movieDetails.directUrls!;
+      final sources = <VideoSource>[
+        ...(movieDetails.directUrls ?? const <VideoSource>[])
+            .where((s) => !AdBlocker.isAdOrTrackerUrl(s.url)),
+      ];
+
+      final hasVidSrc = sources.any(
+        (s) => s.host.toLowerCase().contains('vidsrc'),
+      );
+      if (!hasVidSrc) {
+        try {
+          int? seasonNum;
+          int? episodeNum;
+          final isEp = _movie!.isSeries &&
+              _seasonIndex != null &&
+              _episodeIndex != null &&
+              _movie!.seasons != null &&
+              _seasonIndex! < _movie!.seasons!.length &&
+              _episodeIndex! < _movie!.seasons![_seasonIndex!].episodes.length;
+          if (isEp) {
+            final seasonObj = _movie!.seasons![_seasonIndex!];
+            seasonNum = seasonObj.number;
+            episodeNum = seasonObj.episodes[_episodeIndex!].number;
+          }
+          final vidSrcSource = await VidSrcService()
+              .findSource(
+                title: _movie!.title,
+                originalTitle: _movie!.filmwebInfo?.originalTitle,
+                isSeries: isEp,
+                season: seasonNum,
+                episode: episodeNum,
+              )
+              .timeout(const Duration(seconds: 7), onTimeout: () => null);
+          if (vidSrcSource != null) {
+            sources.add(vidSrcSource);
+          }
+        } catch (e) {
+          debugPrint('VidSrc.ca lookup error: $e');
+        }
+      }
+
+      if (sources.isNotEmpty) {
         final idx = (_initialSourceIndex != null &&
                 _initialSourceIndex! >= 0 &&
                 _initialSourceIndex! < sources.length)

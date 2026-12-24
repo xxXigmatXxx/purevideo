@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:collection';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:media_kit_video/media_kit_video.dart';
+import 'package:purevideo/core/utils/ad_blocker.dart';
 import 'package:purevideo/core/utils/device_utils.dart';
 import 'package:purevideo/data/models/movie_model.dart';
 import 'package:purevideo/data/repositories/video_source_repository.dart';
@@ -438,8 +440,16 @@ class _PlayerViewState extends State<PlayerView> {
               key: ValueKey(selectedUrl),
               initialUrlRequest: URLRequest(
                 url: WebUri(selectedUrl),
-                headers: const {'Referer': 'https://filman.cc/'},
+                headers: {
+                  'Referer': selectedUrl.toLowerCase().contains('vidsrc.')
+                      ? 'https://vidsrc.ca/'
+                      : (state.selectedSource?.headers?['Referer'] ??
+                          '${Uri.tryParse(selectedUrl)?.origin ?? "https://filman.cc"}/'),
+                },
               ),
+              initialUserScripts: UnmodifiableListView<UserScript>([
+                AdBlocker.buildAntiAdUserScript(),
+              ]),
               initialSettings: InAppWebViewSettings(
                 javaScriptEnabled: true,
                 domStorageEnabled: true,
@@ -449,20 +459,31 @@ class _PlayerViewState extends State<PlayerView> {
                 supportMultipleWindows: true,
                 javaScriptCanOpenWindowsAutomatically: false,
                 useShouldOverrideUrlLoading: true,
+                useShouldInterceptRequest: true,
+                contentBlockers: AdBlocker.buildContentBlockers(),
                 userAgent:
                     'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
               ),
               onCreateWindow: (controller, action) async => false,
+              shouldInterceptRequest: (controller, request) async {
+                final reqUrl = request.url.toString();
+                if (AdBlocker.isAdOrTrackerUrl(reqUrl)) {
+                  return AdBlocker.emptyBlockedResponse();
+                }
+                return null;
+              },
               onLoadResource: (controller, resource) {
                 final rUrl = resource.url.toString();
                 final lower = rUrl.toLowerCase();
                 if ((lower.contains('.m3u8') || lower.contains('.mp4')) &&
+                    !AdBlocker.isAdOrTrackerUrl(rUrl) &&
                     !lower.contains('vast') &&
                     !lower.contains('preroll') &&
                     rUrl.startsWith('http')) {
                   if (context.mounted) {
-                    final curOrigin =
-                        Uri.tryParse(selectedUrl)?.origin ?? 'https://filman.cc';
+                    final curOrigin = selectedUrl.toLowerCase().contains('vidsrc.')
+                        ? 'https://vidsrc.ca'
+                        : (Uri.tryParse(selectedUrl)?.origin ?? 'https://filman.cc');
                     context.read<PlayerBloc>().add(
                           ChangeVideoSource(
                             source: VideoSource(
@@ -485,39 +506,19 @@ class _PlayerViewState extends State<PlayerView> {
                 }
               },
               onLoadStop: (controller, loadedUrl) async {
-                await controller.evaluateJavascript(source: """
-                  (function() {
-                    window.open = function() { return null; };
-                    function cleanOverlays() {
-                      document.querySelectorAll('a[target="_blank"]').forEach(function(el) {
-                        el.style.pointerEvents = 'none';
-                        el.style.display = 'none';
-                      });
-                    }
-                    cleanOverlays();
-                    setInterval(cleanOverlays, 1000);
-                  })();
-                """);
+                try {
+                  await controller.evaluateJavascript(source: AdBlocker.antiAdJs);
+                } catch (_) {}
               },
               shouldOverrideUrlLoading: (controller, nav) async {
                 final u = nav.request.url?.toString() ?? '';
                 if (!u.startsWith('http')) return NavigationActionPolicy.CANCEL;
-                if (nav.isForMainFrame) {
-                  final initHost = Uri.tryParse(selectedUrl)
-                          ?.host
-                          .replaceFirst('www.', '') ??
-                      '';
-                  final targetHost =
-                      Uri.tryParse(u)?.host.replaceFirst('www.', '') ?? '';
-                  if (initHost.isNotEmpty &&
-                      targetHost.isNotEmpty &&
-                      targetHost != initHost) {
-                    final p = Uri.tryParse(u)?.path ?? '';
-                    final isEmbedPath = p.startsWith('/e/') ||
-                        p.startsWith('/d/') ||
-                        p.startsWith('/embed');
-                    if (!isEmbedPath) return NavigationActionPolicy.CANCEL;
-                  }
+                if (AdBlocker.isAdOrTrackerUrl(u)) {
+                  return NavigationActionPolicy.CANCEL;
+                }
+                if (nav.isForMainFrame &&
+                    !AdBlocker.isAllowedVideoHost(u, selectedUrl)) {
+                  return NavigationActionPolicy.CANCEL;
                 }
                 return NavigationActionPolicy.ALLOW;
               },
