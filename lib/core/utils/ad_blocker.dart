@@ -286,7 +286,6 @@ class AdBlocker {
               ContentBlockerTriggerResourceType.STYLE_SHEET,
               ContentBlockerTriggerResourceType.DOCUMENT,
               ContentBlockerTriggerResourceType.RAW,
-              ContentBlockerTriggerResourceType.POPUP,
               ContentBlockerTriggerResourceType.MEDIA,
             ],
           ),
